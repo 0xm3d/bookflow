@@ -1,12 +1,17 @@
-
 services:
   web:
     build: .
     container_name: bookflow-web
     ports:
       - "8080:80"
+    environment:
+      DB_HOST: db
+      DB_NAME: mediatheque_db
+      DB_USER: bookflow_app
+      DB_PASSWORD: ${DB_PASSWORD}
     volumes:
       - ./public:/var/www/html
+      - ./:/var/www/bookflow
     depends_on:
       - db
 
