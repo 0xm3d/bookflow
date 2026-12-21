@@ -9,3 +9,5 @@
 
 # Temporary files
 *.tmp
+# Original database backups
+database/backups/
