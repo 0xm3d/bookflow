@@ -1,0 +1,26 @@
+
+services:
+  web:
+    build: .
+    container_name: bookflow-web
+    ports:
+      - "8080:80"
+    volumes:
+      - ./public:/var/www/html
+    depends_on:
+      - db
+
+  db:
+    image: mysql:8.4
+    container_name: bookflow-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: mediatheque_db
+    ports:
+      - "3311:3306"
+    volumes:
+      - bookflow-data:/var/lib/mysql
+
+volumes:
+  bookflow-data:
