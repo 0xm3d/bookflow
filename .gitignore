@@ -1,0 +1,11 @@
+# Environment variables and secrets
+.env
+
+# Dependencies
+/vendor/
+
+# Log files
+*.log
+
+# Temporary files
+*.tmp
