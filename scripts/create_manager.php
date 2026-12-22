@@ -13,6 +13,16 @@ if ($existingUser) {
     die("Username already exists!\n");
 }
 
+$email = readline("Enter your email: ");
+
+$stmt = $pdo->prepare("SELECT * FROM users WHERE email = ?");
+$stmt->execute([$email]);
+$existingEmail = $stmt->fetch();
+
+if ($existingEmail) {
+    die("Email already exists!");
+}
+
 $password = readline("Enter your password: ");
 
 do {
@@ -32,10 +42,10 @@ if ($role === '1') {
 }
 
 $stmt = $pdo->prepare(
-    "INSERT INTO users (username, password_hash, user_role)
-    VALUES (?, ?, ?)"
+    "INSERT INTO users (username, email, password_hash, user_role)
+    VALUES (?, ?, ?, ?)"
 );
 
-$stmt->execute([$userName, $hashedPassword, $role]);
+$stmt->execute([$userName, $email, $hashedPassword, $role]);
 
 echo "Account created successfully!\n";
