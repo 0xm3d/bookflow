@@ -1,0 +1,201 @@
+<?php
+
+session_start();
+
+require_once '/var/www/bookflow/config/database.php';
+require_once '/var/www/bookflow/includes/functions.php';
+
+if (!isset($_SESSION['user_id'])) {
+    header('Location: login.php');
+    exit;
+}
+
+$stmt = $pdo->prepare("
+    SELECT
+        loans.*,
+        members.first_name,
+        members.last_name,
+        books.title
+    FROM loans
+    INNER JOIN members ON loans.member_id = members.member_id
+    INNER JOIN books ON loans.book_id = books.book_id
+    ORDER BY loans.loan_id DESC
+");
+
+$stmt->execute();
+$loans = $stmt->fetchAll();
+
+$username = $_SESSION['username'];
+
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bookflow - Loans</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+
+<body class="min-h-screen bg-zinc-950 text-zinc-100">
+
+    <div class="flex min-h-screen">
+
+        <!-- Sidebar -->
+        <aside class="w-64 shrink-0 border-r border-zinc-800 bg-zinc-900 p-6">
+
+            <h1 class="mb-10 text-2xl font-bold">Bookflow</h1>
+
+            <p class="mb-2 text-xs uppercase tracking-wider text-zinc-500">
+                Workspace
+            </p>
+
+            <a href="dashboard.php"
+                class="block rounded-lg px-4 py-3 text-sm font-medium text-zinc-400 hover:bg-zinc-800 hover:text-white">
+                Dashboard
+            </a>
+            <a href="add_book.php"
+                class="block rounded-lg px-4 py-3 text-sm font-medium text-zinc-400 hover:bg-zinc-800 hover:text-white">
+                Add a book
+            </a>
+            
+            <a href="loans.php"
+            class="mt-1 block rounded-lg bg-zinc-800 px-4 py-3 text-sm font-medium">
+            Loans
+        </a>
+        
+        <a href="add_book.php"
+            class="block rounded-lg px-4 py-3 text-sm font-medium text-zinc-400 hover:bg-zinc-800 hover:text-white">
+            Add loans
+        </a>
+
+
+
+
+            <div class="mt-10 border-t border-zinc-800 pt-6">
+                <p class="text-sm font-medium"><?= escape($username) ?></p>
+                <p class="mt-1 text-xs text-zinc-500">Manager account</p>
+
+                <a href="logout.php"
+                    class="mt-5 block text-sm text-red-400 hover:text-red-300">
+                    Logout
+                </a>
+            </div>
+
+        </aside>
+
+        <!-- Main content -->
+        <main class="min-w-0 flex-1 p-8">
+
+            <div class="mb-8 flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold">Loans Management</h1>
+                    <p class="mt-2 text-zinc-400">
+                        Manage book loans and returns.
+                    </p>
+                </div>
+
+                <a href="dashboard.php"
+                    class="rounded-lg border border-zinc-700 px-4 py-2 text-sm hover:bg-zinc-800">
+                    Back to dashboard
+                </a>
+            </div>
+
+            <!-- Loans table -->
+            <div class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900">
+
+                <div class="border-b border-zinc-800 px-6 py-4">
+                    <h2 class="text-lg font-semibold">All Loans</h2>
+                    <p class="text-sm text-zinc-400">
+                        <?= count($loans) ?> loans found
+                    </p>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+
+                        <thead class="bg-zinc-800/60 text-zinc-400">
+                            <tr>
+                                <th class="px-6 py-4">Member</th>
+                                <th class="px-6 py-4">Book</th>
+                                <th class="px-6 py-4">Borrow Date</th>
+                                <th class="px-6 py-4">Due Date</th>
+                                <th class="px-6 py-4">Return Date</th>
+                                <th class="px-6 py-4">Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody class="divide-y divide-zinc-800">
+
+                            <?php if (empty($loans)): ?>
+
+                                <tr>
+                                    <td colspan="6" class="px-6 py-10 text-center text-zinc-400">
+                                        No loans found.
+                                    </td>
+                                </tr>
+
+                            <?php else: ?>
+
+                                <?php foreach ($loans as $loan): ?>
+
+                                    <tr class="hover:bg-zinc-800/40">
+
+                                        <td class="px-6 py-4 font-medium">
+                                            <?= escape($loan['first_name'] . ' ' . $loan['last_name']) ?>
+                                        </td>
+
+                                        <td class="px-6 py-4">
+                                            <?= escape($loan['title']) ?>
+                                        </td>
+
+                                        <td class="px-6 py-4 text-zinc-400">
+                                            <?= escape($loan['borrow_date']) ?>
+                                        </td>
+
+                                        <td class="px-6 py-4 text-zinc-400">
+                                            <?= escape($loan['due_date']) ?>
+                                        </td>
+
+                                        <td class="px-6 py-4 text-zinc-400">
+                                            <?= $loan['return_date'] !== null ? escape($loan['return_date']) : '—' ?>
+                                        </td>
+
+                                        <td class="px-6 py-4">
+                                            <?php if ($loan['return_date'] === null): ?>
+
+                                                <span class="rounded-full bg-yellow-500/10 px-3 py-1 text-xs font-medium text-yellow-400">
+                                                    Borrowed
+                                                </span>
+
+                                            <?php else: ?>
+
+                                                <span class="rounded-full bg-green-500/10 px-3 py-1 text-xs font-medium text-green-400">
+                                                    Returned
+                                                </span>
+
+                                            <?php endif; ?>
+                                        </td>
+
+                                    </tr>
+
+                                <?php endforeach; ?>
+
+                            <?php endif; ?>
+
+                        </tbody>
+
+                    </table>
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</body>
+
+</html>
