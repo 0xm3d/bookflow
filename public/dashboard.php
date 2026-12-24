@@ -2,6 +2,7 @@
 
 session_start();
 
+require_once '/var/www/bookflow/config/database.php';
 require_once '/var/www/bookflow/includes/functions.php';
 
 if (!isset($_SESSION['user_id'])) {
@@ -11,6 +12,24 @@ if (!isset($_SESSION['user_id'])) {
 
 $username = $_SESSION['username'] ?? 'Manager';
 
+$search = trim($_GET['search'] ?? '');
+
+if ($search !== '') {
+    $stmt = $pdo->prepare(
+        "SELECT * FROM books
+         WHERE title LIKE ? OR author LIKE ?
+         ORDER BY title ASC"
+    );
+
+    $stmt->execute(["%$search%", "%$search%"]);
+} else {
+    $stmt = $pdo->query(
+        "SELECT * FROM books ORDER BY title ASC"
+    );
+}
+
+$books = $stmt->fetchAll();
+
 ?>
 
 <!DOCTYPE html>
@@ -19,26 +38,165 @@ $username = $_SESSION['username'] ?? 'Manager';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bookflow — Dashboard</title>
+    <title>Bookflow - Dashboard</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
 
-<body class="min-h-screen bg-[#09090b] text-zinc-100 flex items-center justify-center">
+<body class="min-h-screen bg-zinc-950 text-zinc-100">
 
-    <main class="text-center">
-        <h1 class="text-3xl font-semibold mb-3">
-            Welcome to Bookflow
-        </h1>
+    <div class="flex min-h-screen">
 
-        <p class="text-zinc-400 mb-6">
-            Welcome back, <?= escape($username) ?>.
-        </p>
+        <aside class="w-64 border-r border-zinc-800 bg-zinc-900 p-6">
 
-        <a href="logout.php"
-            class="inline-block rounded-lg bg-red-600 px-5 py-3 text-sm font-medium hover:bg-red-500">
-            Sign out
-        </a>
-    </main>
+            <h1 class="mb-10 text-2xl font-bold">
+                Bookflow
+            </h1>
+
+            <p class="mb-2 text-xs uppercase tracking-wider text-zinc-500">
+                Workspace
+            </p>
+
+            <a href="dashboard.php"
+                class="block rounded-lg bg-zinc-800 px-4 py-3 text-sm font-medium">
+                Dashboard
+            </a>
+
+            <div class="mt-10 border-t border-zinc-800 pt-6">
+                <p class="text-sm font-medium">
+                    <?= escape($username) ?>
+                </p>
+
+                <p class="mt-1 text-xs text-zinc-500">
+                    Manager account
+                </p>
+
+                <a href="logout.php"
+                    class="mt-5 block text-sm text-red-400 hover:text-red-300">
+                    Logout
+                </a>
+            </div>
+
+        </aside>
+
+        <main class="flex-1 p-8">
+
+            <header class="mb-10">
+                <p class="text-sm text-zinc-500">
+                    Workspace / Catalog
+                </p>
+
+                <h2 class="mt-2 text-3xl font-bold">
+                    Library dashboard
+                </h2>
+
+                <p class="mt-2 text-zinc-400">
+                    Manage and consult your library collection.
+                </p>
+            </header>
+
+            <section>
+
+                <div class="mb-6 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-xl font-semibold">
+                            Books catalog
+                        </h3>
+
+                        <p class="mt-1 text-sm text-zinc-500">
+                            <?= count($books) ?> books found
+                        </p>
+                    </div>
+                </div>
+
+                <form method="GET" action="dashboard.php" class="mb-6 flex gap-3">
+
+                    <input
+                        type="text"
+                        name="search"
+                        value="<?= escape($search) ?>"
+                        placeholder="Search by title or author..."
+                        class="w-full max-w-md rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm outline-none focus:border-zinc-500">
+
+                    <button
+                        type="submit"
+                        class="rounded-lg bg-white px-5 py-3 text-sm font-semibold text-zinc-900 hover:bg-zinc-200">
+                        Search
+                    </button>
+
+                    <?php if ($search !== ''): ?>
+                        <a href="dashboard.php"
+                            class="rounded-lg border border-zinc-700 px-5 py-3 text-sm hover:bg-zinc-900">
+                            Clear
+                        </a>
+                    <?php endif; ?>
+
+                </form>
+
+                <div class="overflow-hidden rounded-xl border border-zinc-800">
+
+                    <table class="w-full text-left text-sm">
+
+                        <thead class="bg-zinc-900 text-zinc-400">
+                            <tr>
+                                <th class="px-6 py-4 font-medium">Title</th>
+                                <th class="px-6 py-4 font-medium">Author</th>
+                                <th class="px-6 py-4 font-medium">ISBN</th>
+                                <th class="px-6 py-4 font-medium">Year</th>
+                                <th class="px-6 py-4 font-medium">Copies</th>
+                            </tr>
+                        </thead>
+
+                        <tbody class="divide-y divide-zinc-800">
+
+                            <?php if (count($books) > 0): ?>
+
+                                <?php foreach ($books as $book): ?>
+                                    <tr class="hover:bg-zinc-900">
+
+                                        <td class="px-6 py-4 font-medium">
+                                            <?= escape($book['title']) ?>
+                                        </td>
+
+                                        <td class="px-6 py-4 text-zinc-400">
+                                            <?= escape($book['author']) ?>
+                                        </td>
+
+                                        <td class="px-6 py-4 text-zinc-400">
+                                            <?= escape($book['isbn']) ?>
+                                        </td>
+
+                                        <td class="px-6 py-4 text-zinc-400">
+                                            <?= escape($book['publication_year'] ?? '—') ?>
+                                        </td>
+
+                                        <td class="px-6 py-4 text-zinc-400">
+                                            <?= escape($book['copies']) ?>
+                                        </td>
+
+                                    </tr>
+                                <?php endforeach; ?>
+
+                            <?php else: ?>
+
+                                <tr>
+                                    <td colspan="5" class="px-6 py-12 text-center text-zinc-500">
+                                        No books found.
+                                    </td>
+                                </tr>
+
+                            <?php endif; ?>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
 
 </body>
 
