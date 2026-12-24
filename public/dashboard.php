@@ -61,6 +61,11 @@ $books = $stmt->fetchAll();
                 Dashboard
             </a>
 
+            <a href="add_book.php"
+                class="block rounded-lg px-4 py-3 text-sm font-medium text-zinc-400 hover:bg-zinc-800 hover:text-white">
+                Add a book
+            </a>
+
             <div class="mt-10 border-t border-zinc-800 pt-6">
                 <p class="text-sm font-medium">
                     <?= escape($username) ?>
