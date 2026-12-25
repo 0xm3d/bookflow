@@ -192,6 +192,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 Add a book
             </a>
 
+            <a href="categories.php"
+                class="mt-2 block rounded-lg px-4 py-3 text-sm font-medium text-zinc-400 hover:bg-zinc-800 hover:text-white">
+                Categories
+            </a>
+
             <a href="loans.php"
                 class="mt-2 block rounded-lg px-4 py-3 text-sm font-medium text-zinc-400 hover:bg-zinc-800 hover:text-white">
                 Loans
