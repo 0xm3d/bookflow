@@ -13,13 +13,14 @@ if (!isset($_SESSION['user_id'])) {
 $username = $_SESSION['username'] ?? 'Manager';
 
 $errors = [];
+$success = '';
 
 // Handle book return
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['return_loan'])) {
 
     $loanId = filter_input(INPUT_POST, 'loan_id', FILTER_VALIDATE_INT);
 
-    if (!$loanId || $loanId < 1) {
+    if ($loanId === false || $loanId === null || $loanId < 1) {
         $errors[] = 'Invalid loan ID.';
     } else {
 
@@ -32,11 +33,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['return_loan'])) {
         $stmt->execute([$loanId]);
 
         if ($stmt->rowCount() > 0) {
-            header('Location: loans.php');
+            header('Location: loans.php?returned=1');
             exit;
         }
 
         $errors[] = 'Loan not found or already returned.';
+    }
+}
+
+// Handle loan deletion
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_loan'])) {
+
+    $loanId = filter_input(INPUT_POST, 'loan_id', FILTER_VALIDATE_INT);
+
+    if ($loanId === false || $loanId === null || $loanId < 1) {
+        $errors[] = 'Invalid loan ID.';
+    } else {
+
+        try {
+
+            $stmt = $pdo->prepare("
+                DELETE FROM loans
+                WHERE loan_id = ?
+            ");
+
+            $stmt->execute([$loanId]);
+
+            if ($stmt->rowCount() > 0) {
+                header('Location: loans.php?deleted=1');
+                exit;
+            }
+
+            $errors[] = 'Loan not found.';
+        } catch (PDOException $e) {
+            $errors[] = 'Unable to delete this loan.';
+        }
     }
 }
 
@@ -147,6 +178,26 @@ $loans = $stmt->fetchAll();
 
             </div>
 
+            <!-- Success messages -->
+
+            <?php if (isset($_GET['returned'])): ?>
+
+                <div class="mb-6 rounded-lg border border-green-800 bg-green-950/40 p-4 text-sm text-green-400">
+                    Book returned successfully.
+                </div>
+
+            <?php endif; ?>
+
+            <?php if (isset($_GET['deleted'])): ?>
+
+                <div class="mb-6 rounded-lg border border-green-800 bg-green-950/40 p-4 text-sm text-green-400">
+                    Loan deleted successfully.
+                </div>
+
+            <?php endif; ?>
+
+            <!-- Error messages -->
+
             <?php if (!empty($errors)): ?>
 
                 <div class="mb-6 rounded-lg border border-red-800 bg-red-950 p-4 text-sm text-red-300">
@@ -249,12 +300,41 @@ $loans = $stmt->fetchAll();
 
                                         <td class="px-6 py-4">
 
-                                            <?php if ($loan['return_date'] === null): ?>
+                                            <div class="flex items-center gap-3">
+
+                                                <?php if ($loan['return_date'] === null): ?>
+
+                                                    <form
+                                                        method="POST"
+                                                        action="loans.php"
+                                                        onsubmit="return confirm('Are you sure you want to mark this book as returned?');">
+
+                                                        <input
+                                                            type="hidden"
+                                                            name="loan_id"
+                                                            value="<?= escape($loan['loan_id']) ?>">
+
+                                                        <button
+                                                            type="submit"
+                                                            name="return_loan"
+                                                            class="rounded-lg bg-green-600 px-3 py-2 text-xs font-medium text-white hover:bg-green-500">
+                                                            Return Book
+                                                        </button>
+
+                                                    </form>
+
+                                                <?php else: ?>
+
+                                                    <span class="text-xs text-zinc-500">
+                                                        Completed
+                                                    </span>
+
+                                                <?php endif; ?>
 
                                                 <form
                                                     method="POST"
                                                     action="loans.php"
-                                                    onsubmit="return confirm('Are you sure you want to mark this book as returned?');">
+                                                    onsubmit="return confirm('Are you sure you want to delete this loan?');">
 
                                                     <input
                                                         type="hidden"
@@ -263,20 +343,14 @@ $loans = $stmt->fetchAll();
 
                                                     <button
                                                         type="submit"
-                                                        name="return_loan"
-                                                        class="rounded-lg bg-green-600 px-3 py-2 text-xs font-medium text-white hover:bg-green-500">
-                                                        Return Book
+                                                        name="delete_loan"
+                                                        class="text-red-400 hover:text-red-300">
+                                                        Delete
                                                     </button>
 
                                                 </form>
 
-                                            <?php else: ?>
-
-                                                <span class="text-xs text-zinc-500">
-                                                    Completed
-                                                </span>
-
-                                            <?php endif; ?>
+                                            </div>
 
                                         </td>
 

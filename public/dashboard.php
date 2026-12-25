@@ -170,6 +170,12 @@ $members = $stmt->fetchAll();
 
             <!-- Member success messages -->
 
+            <?php if (isset($_GET['member_added'])): ?>
+                <div class="mb-6 rounded-lg border border-green-800 bg-green-950/40 p-4 text-sm text-green-400">
+                    Member created successfully.
+                </div>
+            <?php endif; ?>
+
             <?php if (isset($_GET['member_deleted'])): ?>
                 <div class="mb-6 rounded-lg border border-green-800 bg-green-950/40 p-4 text-sm text-green-400">
                     Member deleted successfully.
@@ -330,14 +336,23 @@ $members = $stmt->fetchAll();
 
             <section class="mt-12">
 
-                <div class="mb-6">
-                    <h3 class="text-xl font-semibold">
-                        Members
-                    </h3>
+                <div class="mb-6 flex items-center justify-between">
 
-                    <p class="mt-1 text-sm text-zinc-500">
-                        <?= count($members) ?> members found
-                    </p>
+                    <div>
+                        <h3 class="text-xl font-semibold">
+                            Members
+                        </h3>
+
+                        <p class="mt-1 text-sm text-zinc-500">
+                            <?= count($members) ?> members found
+                        </p>
+                    </div>
+
+                    <a href="add_member.php"
+                        class="rounded-lg bg-white px-5 py-3 text-sm font-semibold text-zinc-900 hover:bg-zinc-200">
+                        + Add member
+                    </a>
+
                 </div>
 
                 <form method="GET" action="dashboard.php" class="mb-6 flex gap-3">
