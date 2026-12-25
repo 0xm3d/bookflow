@@ -12,6 +12,7 @@ if (!isset($_SESSION['user_id'])) {
 
 $username = $_SESSION['username'] ?? 'Manager';
 
+// Books search
 $search = trim($_GET['search'] ?? '');
 
 if ($search !== '') {
@@ -30,7 +31,29 @@ if ($search !== '') {
 
 $books = $stmt->fetchAll();
 
-$stmt = $pdo->query("SELECT * FROM members;");
+// Members search
+$memberSearch = trim($_GET['member_search'] ?? '');
+
+if ($memberSearch !== '') {
+    $stmt = $pdo->prepare(
+        "SELECT * FROM members
+         WHERE first_name LIKE ?
+         OR last_name LIKE ?
+         OR email LIKE ?
+         ORDER BY first_name ASC"
+    );
+
+    $stmt->execute([
+        "%$memberSearch%",
+        "%$memberSearch%",
+        "%$memberSearch%"
+    ]);
+} else {
+    $stmt = $pdo->query(
+        "SELECT * FROM members ORDER BY first_name ASC"
+    );
+}
+
 $members = $stmt->fetchAll();
 
 ?>
@@ -119,6 +142,8 @@ $members = $stmt->fetchAll();
 
             </header>
 
+            <!-- Book success messages -->
+
             <?php if (isset($_GET['updated'])): ?>
                 <div class="mb-6 rounded-lg border border-green-800 bg-green-950/40 p-4 text-sm text-green-400">
                     Book updated successfully.
@@ -131,6 +156,8 @@ $members = $stmt->fetchAll();
                 </div>
             <?php endif; ?>
 
+            <!-- Book error message -->
+
             <?php if (isset($_GET['error'])): ?>
                 <div class="mb-6 rounded-lg border border-red-900 bg-red-950/40 p-4 text-sm text-red-300">
                     <?= escape(
@@ -140,6 +167,35 @@ $members = $stmt->fetchAll();
                     ) ?>
                 </div>
             <?php endif; ?>
+
+            <!-- Member success messages -->
+
+            <?php if (isset($_GET['member_deleted'])): ?>
+                <div class="mb-6 rounded-lg border border-green-800 bg-green-950/40 p-4 text-sm text-green-400">
+                    Member deleted successfully.
+                </div>
+            <?php endif; ?>
+
+            <?php if (isset($_GET['member_updated'])): ?>
+                <div class="mb-6 rounded-lg border border-green-800 bg-green-950/40 p-4 text-sm text-green-400">
+                    Member updated successfully.
+                </div>
+            <?php endif; ?>
+
+            <!-- Member error message -->
+
+            <?php if (isset($_GET['member_error'])): ?>
+                <div class="mb-6 rounded-lg border border-red-900 bg-red-950/40 p-4 text-sm text-red-300">
+                    <?= escape(
+                        $_GET['member_error'] === 'related'
+                            ? 'This member cannot be deleted because they have related loans.'
+                            : 'Unable to delete this member.'
+                    ) ?>
+                </div>
+            <?php endif; ?>
+
+
+            <!-- Books section -->
 
             <section>
 
@@ -269,7 +325,10 @@ $members = $stmt->fetchAll();
 
             </section>
 
-            <section>
+
+            <!-- Members section -->
+
+            <section class="mt-12">
 
                 <div class="mb-6">
                     <h3 class="text-xl font-semibold">
@@ -277,15 +336,16 @@ $members = $stmt->fetchAll();
                     </h3>
 
                     <p class="mt-1 text-sm text-zinc-500">
-                        Members list
+                        <?= count($members) ?> members found
                     </p>
                 </div>
 
-                <form method="GET" action="members.php" class="mb-6 flex gap-3">
+                <form method="GET" action="dashboard.php" class="mb-6 flex gap-3">
 
                     <input
                         type="text"
-                        name="search"
+                        name="member_search"
+                        value="<?= escape($memberSearch) ?>"
                         placeholder="Search by name or email..."
                         class="w-full max-w-md rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm outline-none focus:border-zinc-500">
 
@@ -294,6 +354,13 @@ $members = $stmt->fetchAll();
                         class="rounded-lg bg-white px-5 py-3 text-sm font-semibold text-zinc-900 hover:bg-zinc-200">
                         Search
                     </button>
+
+                    <?php if ($memberSearch !== ''): ?>
+                        <a href="dashboard.php"
+                            class="rounded-lg border border-zinc-700 px-5 py-3 text-sm hover:bg-zinc-900">
+                            Clear
+                        </a>
+                    <?php endif; ?>
 
                 </form>
 
@@ -316,26 +383,75 @@ $members = $stmt->fetchAll();
                         <tbody class="divide-y divide-zinc-800">
 
                             <?php if (!empty($members)): ?>
-                            <?php endif ?>
 
-                            <?php foreach ($members as $member): ?>
+                                <?php foreach ($members as $member): ?>
 
-                                <tr class="hover:bg-zinc-900">
-                                    <td class="px-6 py-4 font-medium"><?= escape($member["first_name"]) ?></td>
-                                    <td class="px-6 py-4 text-zinc-400"><?= escape($member["last_name"]) ?></td>
-                                    <td class="px-6 py-4 text-zinc-400"><?= escape($member["email"]) ?></td>
-                                    <td class="px-6 py-4 text-zinc-400"><?= escape($member["email"]) ?></td>
-                                    <td class="px-6 py-4 text-zinc-400"><?= escape($member["join_date"]) ?></td>
-                                    <td class="px-6 py-4 text-zinc-400"><?= escape($member["status"]) ?></td>
-                                    <td class="px-6 py-4">
-                                        <div class="flex items-center gap-3">
-                                            <a href="#" class="text-blue-400 hover:text-blue-300">Edit</a>
-                                            <button type="button" class="text-red-400 hover:text-red-300">Delete</button>
-                                        </div>
+                                    <tr class="hover:bg-zinc-900">
+
+                                        <td class="px-6 py-4 font-medium">
+                                            <?= escape($member['first_name']) ?>
+                                        </td>
+
+                                        <td class="px-6 py-4 text-zinc-400">
+                                            <?= escape($member['last_name']) ?>
+                                        </td>
+
+                                        <td class="px-6 py-4 text-zinc-400">
+                                            <?= escape($member['email']) ?>
+                                        </td>
+
+                                        <td class="px-6 py-4 text-zinc-400">
+                                            <?= escape($member['phone'] ?? '—') ?>
+                                        </td>
+
+                                        <td class="px-6 py-4 text-zinc-400">
+                                            <?= escape($member['join_date'] ?? '—') ?>
+                                        </td>
+
+                                        <td class="px-6 py-4 text-zinc-400">
+                                            <?= escape($member['status'] ?? '—') ?>
+                                        </td>
+
+                                        <td class="px-6 py-4">
+                                            <div class="flex items-center gap-3">
+
+                                                <a href="edit_member.php?id=<?= escape($member['member_id']) ?>"
+                                                    class="text-blue-400 hover:text-blue-300">
+                                                    Edit
+                                                </a>
+
+                                                <form method="POST" action="delete_member.php"
+                                                    onsubmit="return confirm('Are you sure you want to delete this member?');">
+
+                                                    <input
+                                                        type="hidden"
+                                                        name="member_id"
+                                                        value="<?= escape($member['member_id']) ?>">
+
+                                                    <button
+                                                        type="submit"
+                                                        class="text-red-400 hover:text-red-300">
+                                                        Delete
+                                                    </button>
+
+                                                </form>
+
+                                            </div>
+                                        </td>
+
+                                    </tr>
+
+                                <?php endforeach; ?>
+
+                            <?php else: ?>
+
+                                <tr>
+                                    <td colspan="7" class="px-6 py-12 text-center text-zinc-500">
+                                        No members found.
                                     </td>
                                 </tr>
 
-                            <?php endforeach ?>
+                            <?php endif; ?>
 
                         </tbody>
 
