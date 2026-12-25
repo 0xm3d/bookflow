@@ -30,6 +30,9 @@ if ($search !== '') {
 
 $books = $stmt->fetchAll();
 
+$stmt = $pdo->query("SELECT * FROM members;");
+$members = $stmt->fetchAll();
+
 ?>
 
 <!DOCTYPE html>
@@ -257,6 +260,82 @@ $books = $stmt->fetchAll();
                                 </tr>
 
                             <?php endif; ?>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+            <section>
+
+                <div class="mb-6">
+                    <h3 class="text-xl font-semibold">
+                        Members
+                    </h3>
+
+                    <p class="mt-1 text-sm text-zinc-500">
+                        Members list
+                    </p>
+                </div>
+
+                <form method="GET" action="members.php" class="mb-6 flex gap-3">
+
+                    <input
+                        type="text"
+                        name="search"
+                        placeholder="Search by name or email..."
+                        class="w-full max-w-md rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm outline-none focus:border-zinc-500">
+
+                    <button
+                        type="submit"
+                        class="rounded-lg bg-white px-5 py-3 text-sm font-semibold text-zinc-900 hover:bg-zinc-200">
+                        Search
+                    </button>
+
+                </form>
+
+                <div class="overflow-x-auto rounded-xl border border-zinc-800">
+
+                    <table class="w-full text-left text-sm">
+
+                        <thead class="bg-zinc-900 text-zinc-400">
+                            <tr>
+                                <th class="px-6 py-4 font-medium">First name</th>
+                                <th class="px-6 py-4 font-medium">Last name</th>
+                                <th class="px-6 py-4 font-medium">Email</th>
+                                <th class="px-6 py-4 font-medium">Phone</th>
+                                <th class="px-6 py-4 font-medium">Joined At</th>
+                                <th class="px-6 py-4 font-medium">Status</th>
+                                <th class="px-6 py-4 font-medium">Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody class="divide-y divide-zinc-800">
+
+                            <?php if (!empty($members)): ?>
+                            <?php endif ?>
+
+                            <?php foreach ($members as $member): ?>
+
+                                <tr class="hover:bg-zinc-900">
+                                    <td class="px-6 py-4 font-medium"><?= escape($member["first_name"]) ?></td>
+                                    <td class="px-6 py-4 text-zinc-400"><?= escape($member["last_name"]) ?></td>
+                                    <td class="px-6 py-4 text-zinc-400"><?= escape($member["email"]) ?></td>
+                                    <td class="px-6 py-4 text-zinc-400"><?= escape($member["email"]) ?></td>
+                                    <td class="px-6 py-4 text-zinc-400"><?= escape($member["join_date"]) ?></td>
+                                    <td class="px-6 py-4 text-zinc-400"><?= escape($member["status"]) ?></td>
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center gap-3">
+                                            <a href="#" class="text-blue-400 hover:text-blue-300">Edit</a>
+                                            <button type="button" class="text-red-400 hover:text-red-300">Delete</button>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                            <?php endforeach ?>
 
                         </tbody>
 
