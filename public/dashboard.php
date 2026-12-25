@@ -168,11 +168,17 @@ $members = $stmt->fetchAll();
                 </div>
             <?php endif; ?>
 
-            <!-- Member success message -->
+            <!-- Member success messages -->
 
             <?php if (isset($_GET['member_deleted'])): ?>
                 <div class="mb-6 rounded-lg border border-green-800 bg-green-950/40 p-4 text-sm text-green-400">
                     Member deleted successfully.
+                </div>
+            <?php endif; ?>
+
+            <?php if (isset($_GET['member_updated'])): ?>
+                <div class="mb-6 rounded-lg border border-green-800 bg-green-950/40 p-4 text-sm text-green-400">
+                    Member updated successfully.
                 </div>
             <?php endif; ?>
 
@@ -409,7 +415,7 @@ $members = $stmt->fetchAll();
                                         <td class="px-6 py-4">
                                             <div class="flex items-center gap-3">
 
-                                                <a href="#"
+                                                <a href="edit_member.php?id=<?= escape($member['member_id']) ?>"
                                                     class="text-blue-400 hover:text-blue-300">
                                                     Edit
                                                 </a>
