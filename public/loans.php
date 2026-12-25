@@ -10,6 +10,37 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
+$username = $_SESSION['username'] ?? 'Manager';
+
+$errors = [];
+
+// Handle book return
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['return_loan'])) {
+
+    $loanId = filter_input(INPUT_POST, 'loan_id', FILTER_VALIDATE_INT);
+
+    if (!$loanId || $loanId < 1) {
+        $errors[] = 'Invalid loan ID.';
+    } else {
+
+        $stmt = $pdo->prepare("
+            UPDATE loans
+            SET return_date = CURDATE()
+            WHERE loan_id = ? AND return_date IS NULL
+        ");
+
+        $stmt->execute([$loanId]);
+
+        if ($stmt->rowCount() > 0) {
+            header('Location: loans.php');
+            exit;
+        }
+
+        $errors[] = 'Loan not found or already returned.';
+    }
+}
+
+// Retrieve all loans
 $stmt = $pdo->prepare("
     SELECT
         loans.*,
@@ -24,8 +55,6 @@ $stmt = $pdo->prepare("
 
 $stmt->execute();
 $loans = $stmt->fetchAll();
-
-$username = $_SESSION['username'];
 
 ?>
 
@@ -43,7 +72,6 @@ $username = $_SESSION['username'];
 
     <div class="flex min-h-screen">
 
-        <!-- Sidebar -->
         <aside class="w-64 shrink-0 border-r border-zinc-800 bg-zinc-900 p-6">
 
             <h1 class="mb-10 text-2xl font-bold">Bookflow</h1>
@@ -56,67 +84,96 @@ $username = $_SESSION['username'];
                 class="block rounded-lg px-4 py-3 text-sm font-medium text-zinc-400 hover:bg-zinc-800 hover:text-white">
                 Dashboard
             </a>
+
             <a href="add_book.php"
-                class="block rounded-lg px-4 py-3 text-sm font-medium text-zinc-400 hover:bg-zinc-800 hover:text-white">
+                class="mt-2 block rounded-lg px-4 py-3 text-sm font-medium text-zinc-400 hover:bg-zinc-800 hover:text-white">
                 Add a book
             </a>
-            
+
             <a href="loans.php"
-            class="mt-1 block rounded-lg bg-zinc-800 px-4 py-3 text-sm font-medium">
-            Loans
-        </a>
-        
-        <a href="add_book.php"
-            class="block rounded-lg px-4 py-3 text-sm font-medium text-zinc-400 hover:bg-zinc-800 hover:text-white">
-            Add loans
-        </a>
+                class="mt-2 block rounded-lg bg-zinc-800 px-4 py-3 text-sm font-medium">
+                Loans
+            </a>
 
-
-
+            <a href="add_loan.php"
+                class="mt-2 block rounded-lg px-4 py-3 text-sm font-medium text-zinc-400 hover:bg-zinc-800 hover:text-white">
+                Add loans
+            </a>
 
             <div class="mt-10 border-t border-zinc-800 pt-6">
-                <p class="text-sm font-medium"><?= escape($username) ?></p>
-                <p class="mt-1 text-xs text-zinc-500">Manager account</p>
+
+                <p class="text-sm font-medium">
+                    <?= escape($username) ?>
+                </p>
+
+                <p class="mt-1 text-xs text-zinc-500">
+                    Manager account
+                </p>
 
                 <a href="logout.php"
                     class="mt-5 block text-sm text-red-400 hover:text-red-300">
                     Logout
                 </a>
+
             </div>
 
         </aside>
 
-        <!-- Main content -->
         <main class="min-w-0 flex-1 p-8">
 
             <div class="mb-8 flex items-center justify-between">
+
                 <div>
-                    <h1 class="text-3xl font-bold">Loans Management</h1>
+
+                    <h1 class="text-3xl font-bold">
+                        Loans Management
+                    </h1>
+
                     <p class="mt-2 text-zinc-400">
                         Manage book loans and returns.
                     </p>
+
                 </div>
 
                 <a href="dashboard.php"
                     class="rounded-lg border border-zinc-700 px-4 py-2 text-sm hover:bg-zinc-800">
                     Back to dashboard
                 </a>
+
             </div>
 
-            <!-- Loans table -->
+            <?php if (!empty($errors)): ?>
+
+                <div class="mb-6 rounded-lg border border-red-800 bg-red-950 p-4 text-sm text-red-300">
+
+                    <?php foreach ($errors as $error): ?>
+                        <p><?= escape($error) ?></p>
+                    <?php endforeach; ?>
+
+                </div>
+
+            <?php endif; ?>
+
             <div class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900">
 
                 <div class="border-b border-zinc-800 px-6 py-4">
-                    <h2 class="text-lg font-semibold">All Loans</h2>
+
+                    <h2 class="text-lg font-semibold">
+                        All Loans
+                    </h2>
+
                     <p class="text-sm text-zinc-400">
                         <?= count($loans) ?> loans found
                     </p>
+
                 </div>
 
                 <div class="overflow-x-auto">
+
                     <table class="w-full text-left text-sm">
 
                         <thead class="bg-zinc-800/60 text-zinc-400">
+
                             <tr>
                                 <th class="px-6 py-4">Member</th>
                                 <th class="px-6 py-4">Book</th>
@@ -124,7 +181,9 @@ $username = $_SESSION['username'];
                                 <th class="px-6 py-4">Due Date</th>
                                 <th class="px-6 py-4">Return Date</th>
                                 <th class="px-6 py-4">Status</th>
+                                <th class="px-6 py-4">Actions</th>
                             </tr>
+
                         </thead>
 
                         <tbody class="divide-y divide-zinc-800">
@@ -132,7 +191,7 @@ $username = $_SESSION['username'];
                             <?php if (empty($loans)): ?>
 
                                 <tr>
-                                    <td colspan="6" class="px-6 py-10 text-center text-zinc-400">
+                                    <td colspan="7" class="px-6 py-10 text-center text-zinc-400">
                                         No loans found.
                                     </td>
                                 </tr>
@@ -160,10 +219,13 @@ $username = $_SESSION['username'];
                                         </td>
 
                                         <td class="px-6 py-4 text-zinc-400">
-                                            <?= $loan['return_date'] !== null ? escape($loan['return_date']) : '—' ?>
+                                            <?= $loan['return_date'] !== null
+                                                ? escape($loan['return_date'])
+                                                : '—' ?>
                                         </td>
 
                                         <td class="px-6 py-4">
+
                                             <?php if ($loan['return_date'] === null): ?>
 
                                                 <span class="rounded-full bg-yellow-500/10 px-3 py-1 text-xs font-medium text-yellow-400">
@@ -177,6 +239,40 @@ $username = $_SESSION['username'];
                                                 </span>
 
                                             <?php endif; ?>
+
+                                        </td>
+
+                                        <td class="px-6 py-4">
+
+                                            <?php if ($loan['return_date'] === null): ?>
+
+                                                <form
+                                                    method="POST"
+                                                    action="loans.php"
+                                                    onsubmit="return confirm('Are you sure you want to mark this book as returned?');">
+
+                                                    <input
+                                                        type="hidden"
+                                                        name="loan_id"
+                                                        value="<?= escape($loan['loan_id']) ?>">
+
+                                                    <button
+                                                        type="submit"
+                                                        name="return_loan"
+                                                        class="rounded-lg bg-green-600 px-3 py-2 text-xs font-medium text-white hover:bg-green-500">
+                                                        Return Book
+                                                    </button>
+
+                                                </form>
+
+                                            <?php else: ?>
+
+                                                <span class="text-xs text-zinc-500">
+                                                    Completed
+                                                </span>
+
+                                            <?php endif; ?>
+
                                         </td>
 
                                     </tr>
@@ -188,6 +284,7 @@ $username = $_SESSION['username'];
                         </tbody>
 
                     </table>
+
                 </div>
 
             </div>

@@ -11,6 +11,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 $username = $_SESSION['username'] ?? 'Manager';
+
 $search = trim($_GET['search'] ?? '');
 
 if ($search !== '') {
@@ -22,7 +23,9 @@ if ($search !== '') {
 
     $stmt->execute(["%$search%", "%$search%"]);
 } else {
-    $stmt = $pdo->query("SELECT * FROM books ORDER BY title ASC");
+    $stmt = $pdo->query(
+        "SELECT * FROM books ORDER BY title ASC"
+    );
 }
 
 $books = $stmt->fetchAll();
@@ -43,7 +46,7 @@ $books = $stmt->fetchAll();
 
     <div class="flex min-h-screen">
 
-        <aside class="w-64 border-r border-zinc-800 bg-zinc-900 p-6">
+        <aside class="w-64 shrink-0 border-r border-zinc-800 bg-zinc-900 p-6">
 
             <h1 class="mb-10 text-2xl font-bold">Bookflow</h1>
 
@@ -57,32 +60,55 @@ $books = $stmt->fetchAll();
             </a>
 
             <a href="add_book.php"
-                class="block rounded-lg px-4 py-3 text-sm font-medium text-zinc-400 hover:bg-zinc-800 hover:text-white">
+                class="mt-2 block rounded-lg px-4 py-3 text-sm font-medium text-zinc-400 hover:bg-zinc-800 hover:text-white">
                 Add a book
             </a>
 
+            <a href="loans.php"
+                class="mt-2 block rounded-lg px-4 py-3 text-sm font-medium text-zinc-400 hover:bg-zinc-800 hover:text-white">
+                Loans
+            </a>
+
+            <a href="add_loan.php"
+                class="mt-2 block rounded-lg px-4 py-3 text-sm font-medium text-zinc-400 hover:bg-zinc-800 hover:text-white">
+                Add loans
+            </a>
+
             <div class="mt-10 border-t border-zinc-800 pt-6">
-                <p class="text-sm font-medium"><?= escape($username) ?></p>
-                <p class="mt-1 text-xs text-zinc-500">Manager account</p>
+
+                <p class="text-sm font-medium">
+                    <?= escape($username) ?>
+                </p>
+
+                <p class="mt-1 text-xs text-zinc-500">
+                    Manager account
+                </p>
 
                 <a href="logout.php"
                     class="mt-5 block text-sm text-red-400 hover:text-red-300">
                     Logout
                 </a>
+
             </div>
 
         </aside>
 
-        <main class="flex-1 p-8">
+        <main class="min-w-0 flex-1 p-8">
 
             <header class="mb-10">
-                <p class="text-sm text-zinc-500">Workspace / Catalog</p>
 
-                <h2 class="mt-2 text-3xl font-bold">Library dashboard</h2>
+                <p class="text-sm text-zinc-500">
+                    Workspace / Catalog
+                </p>
+
+                <h2 class="mt-2 text-3xl font-bold">
+                    Library dashboard
+                </h2>
 
                 <p class="mt-2 text-zinc-400">
                     Manage and consult your library collection.
                 </p>
+
             </header>
 
             <?php if (isset($_GET['updated'])): ?>
@@ -99,14 +125,21 @@ $books = $stmt->fetchAll();
 
             <?php if (isset($_GET['error'])): ?>
                 <div class="mb-6 rounded-lg border border-red-900 bg-red-950/40 p-4 text-sm text-red-300">
-                    <?= escape($_GET['error'] === 'related' ? 'This book cannot be deleted because it has related records.' : 'Something went wrong.') ?>
+                    <?= escape(
+                        $_GET['error'] === 'related'
+                            ? 'This book cannot be deleted because it has related records.'
+                            : 'Something went wrong.'
+                    ) ?>
                 </div>
             <?php endif; ?>
 
             <section>
 
                 <div class="mb-6">
-                    <h3 class="text-xl font-semibold">Books catalog</h3>
+                    <h3 class="text-xl font-semibold">
+                        Books catalog
+                    </h3>
+
                     <p class="mt-1 text-sm text-zinc-500">
                         <?= count($books) ?> books found
                     </p>
@@ -121,7 +154,8 @@ $books = $stmt->fetchAll();
                         placeholder="Search by title or author..."
                         class="w-full max-w-md rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm outline-none focus:border-zinc-500">
 
-                    <button type="submit"
+                    <button
+                        type="submit"
                         class="rounded-lg bg-white px-5 py-3 text-sm font-semibold text-zinc-900 hover:bg-zinc-200">
                         Search
                     </button>
@@ -155,6 +189,7 @@ $books = $stmt->fetchAll();
                             <?php if (!empty($books)): ?>
 
                                 <?php foreach ($books as $book): ?>
+
                                     <tr class="hover:bg-zinc-900">
 
                                         <td class="px-6 py-4 font-medium">
@@ -188,10 +223,13 @@ $books = $stmt->fetchAll();
                                                 <form method="POST" action="delete_book.php"
                                                     onsubmit="return confirm('Are you sure you want to delete this book?');">
 
-                                                    <input type="hidden" name="book_id"
+                                                    <input
+                                                        type="hidden"
+                                                        name="book_id"
                                                         value="<?= escape($book['book_id']) ?>">
 
-                                                    <button type="submit"
+                                                    <button
+                                                        type="submit"
                                                         class="text-red-400 hover:text-red-300">
                                                         Delete
                                                     </button>
@@ -202,6 +240,7 @@ $books = $stmt->fetchAll();
                                         </td>
 
                                     </tr>
+
                                 <?php endforeach; ?>
 
                             <?php else: ?>
