@@ -12,6 +12,7 @@ if (!isset($_SESSION['user_id'])) {
 
 $username = $_SESSION['username'] ?? 'Manager';
 
+// Books search
 $search = trim($_GET['search'] ?? '');
 
 if ($search !== '') {
@@ -30,8 +31,7 @@ if ($search !== '') {
 
 $books = $stmt->fetchAll();
 
-
-
+// Members search
 $memberSearch = trim($_GET['member_search'] ?? '');
 
 if ($memberSearch !== '') {
@@ -142,6 +142,8 @@ $members = $stmt->fetchAll();
 
             </header>
 
+            <!-- Book success messages -->
+
             <?php if (isset($_GET['updated'])): ?>
                 <div class="mb-6 rounded-lg border border-green-800 bg-green-950/40 p-4 text-sm text-green-400">
                     Book updated successfully.
@@ -154,12 +156,34 @@ $members = $stmt->fetchAll();
                 </div>
             <?php endif; ?>
 
+            <!-- Book error message -->
+
             <?php if (isset($_GET['error'])): ?>
                 <div class="mb-6 rounded-lg border border-red-900 bg-red-950/40 p-4 text-sm text-red-300">
                     <?= escape(
                         $_GET['error'] === 'related'
                             ? 'This book cannot be deleted because it has related records.'
                             : 'Something went wrong.'
+                    ) ?>
+                </div>
+            <?php endif; ?>
+
+            <!-- Member success message -->
+
+            <?php if (isset($_GET['member_deleted'])): ?>
+                <div class="mb-6 rounded-lg border border-green-800 bg-green-950/40 p-4 text-sm text-green-400">
+                    Member deleted successfully.
+                </div>
+            <?php endif; ?>
+
+            <!-- Member error message -->
+
+            <?php if (isset($_GET['member_error'])): ?>
+                <div class="mb-6 rounded-lg border border-red-900 bg-red-950/40 p-4 text-sm text-red-300">
+                    <?= escape(
+                        $_GET['member_error'] === 'related'
+                            ? 'This member cannot be deleted because they have related loans.'
+                            : 'Unable to delete this member.'
                     ) ?>
                 </div>
             <?php endif; ?>
@@ -390,11 +414,21 @@ $members = $stmt->fetchAll();
                                                     Edit
                                                 </a>
 
-                                                <button
-                                                    type="button"
-                                                    class="text-red-400 hover:text-red-300">
-                                                    Delete
-                                                </button>
+                                                <form method="POST" action="delete_member.php"
+                                                    onsubmit="return confirm('Are you sure you want to delete this member?');">
+
+                                                    <input
+                                                        type="hidden"
+                                                        name="member_id"
+                                                        value="<?= escape($member['member_id']) ?>">
+
+                                                    <button
+                                                        type="submit"
+                                                        class="text-red-400 hover:text-red-300">
+                                                        Delete
+                                                    </button>
+
+                                                </form>
 
                                             </div>
                                         </td>
