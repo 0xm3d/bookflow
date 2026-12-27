@@ -1,5 +1,11 @@
 <?php
 
-require_once '/var/www/bookflow/config/database.php';
+session_start();
 
-echo "Database connection successful!";
+if (isset($_SESSION['user_id'])) {
+    header('Location: dashboard.php');
+    exit;
+}
+
+header('Location: login.php');
+exit;
