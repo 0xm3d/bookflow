@@ -300,7 +300,7 @@ $loans = $stmt->fetchAll();
                             <?php if (empty($loans)): ?>
 
                                 <tr>
-                                    <td colspan="7" class="px-6 py-10 text-center text-zinc-400">
+                                    <td colspan="8" class="px-6 py-10 text-center text-zinc-400">
                                         No loans found.
                                     </td>
                                 </tr>

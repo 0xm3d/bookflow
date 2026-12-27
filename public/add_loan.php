@@ -58,11 +58,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Please select a valid book.';
     }
 
-    if ($borrowDate === '' || $dueDate === '') {
-        $errors[] = 'Please provide both dates.';
-    } elseif (
-        !DateTime::createFromFormat('Y-m-d', $borrowDate) ||
-        !DateTime::createFromFormat('Y-m-d', $dueDate)
+    // Validate dates strictly
+    $borrowDateObject = DateTime::createFromFormat('!Y-m-d', $borrowDate);
+    $dueDateObject = DateTime::createFromFormat('!Y-m-d', $dueDate);
+
+    if (
+        !$borrowDateObject ||
+        $borrowDateObject->format('Y-m-d') !== $borrowDate ||
+        !$dueDateObject ||
+        $dueDateObject->format('Y-m-d') !== $dueDate
     ) {
         $errors[] = 'Please provide valid dates.';
     } elseif ($dueDate < $borrowDate) {

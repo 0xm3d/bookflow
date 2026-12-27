@@ -1,4 +1,3 @@
-
 <?php
 
 require __DIR__ . '/../config/database.php';
@@ -20,7 +19,7 @@ $stmt->execute([$email]);
 $existingEmail = $stmt->fetch();
 
 if ($existingEmail) {
-    die("Email already exists!");
+    die("Email already exists!\n");
 }
 
 $password = readline("Enter your password: ");
@@ -31,15 +30,7 @@ do {
 
 $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 
-do {
-    $role = readline("Choose your role: 1- manager  2- librarian => ");
-} while ($role !== '1' && $role !== '2');
-
-if ($role === '1') {
-    $role = "manager";
-} else {
-    $role = "librarian";
-}
+$role = "manager";
 
 $stmt = $pdo->prepare(
     "INSERT INTO users (username, email, password_hash, user_role)
@@ -48,4 +39,4 @@ $stmt = $pdo->prepare(
 
 $stmt->execute([$userName, $email, $hashedPassword, $role]);
 
-echo "Account created successfully!\n";
+echo "Manager account created successfully!\n";

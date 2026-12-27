@@ -1,3 +1,4 @@
+
 services:
   web:
     build: .
@@ -22,6 +23,8 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: mediatheque_db
+      MYSQL_USER: bookflow_app
+      MYSQL_PASSWORD: ${DB_PASSWORD}
     ports:
       - "3311:3306"
     volumes:
