@@ -20,24 +20,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['return_loan'])) {
 
     $loanId = filter_input(INPUT_POST, 'loan_id', FILTER_VALIDATE_INT);
 
-    if ($loanId === false || $loanId === null || $loanId < 1) {
+    if (!$loanId || $loanId < 1) {
         $errors[] = 'Invalid loan ID.';
     } else {
+        try {
+            $pdo->beginTransaction();
 
-        $stmt = $pdo->prepare("
-            UPDATE loans
-            SET return_date = CURDATE()
-            WHERE loan_id = ? AND return_date IS NULL
-        ");
+            $stmt = $pdo->prepare("
+                SELECT book_id
+                FROM loans
+                WHERE loan_id = ? AND return_date IS NULL
+                FOR UPDATE
+            ");
+            $stmt->execute([$loanId]);
+            $loan = $stmt->fetch();
 
-        $stmt->execute([$loanId]);
+            if (!$loan) {
+                $pdo->rollBack();
+                $errors[] = 'Loan not found or already returned.';
+            } else {
+                $stmt = $pdo->prepare("
+                    UPDATE loans
+                    SET return_date = CURDATE()
+                    WHERE loan_id = ?
+                ");
+                $stmt->execute([$loanId]);
 
-        if ($stmt->rowCount() > 0) {
-            header('Location: loans.php?returned=1');
-            exit;
+                $stmt = $pdo->prepare("
+                    UPDATE books
+                    SET copies = copies + 1
+                    WHERE book_id = ?
+                ");
+                $stmt->execute([$loan['book_id']]);
+
+                $pdo->commit();
+
+                header('Location: loans.php?returned=1');
+                exit;
+            }
+        } catch (PDOException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
+            $errors[] = 'Unable to return this book. Please try again.';
         }
-
-        $errors[] = 'Loan not found or already returned.';
     }
 }
 
@@ -46,27 +73,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_loan'])) {
 
     $loanId = filter_input(INPUT_POST, 'loan_id', FILTER_VALIDATE_INT);
 
-    if ($loanId === false || $loanId === null || $loanId < 1) {
+    if (!$loanId || $loanId < 1) {
         $errors[] = 'Invalid loan ID.';
     } else {
-
         try {
+            $pdo->beginTransaction();
 
             $stmt = $pdo->prepare("
-                DELETE FROM loans
+                SELECT book_id, return_date
+                FROM loans
                 WHERE loan_id = ?
+                FOR UPDATE
             ");
-
             $stmt->execute([$loanId]);
+            $loan = $stmt->fetch();
 
-            if ($stmt->rowCount() > 0) {
+            if (!$loan) {
+                $pdo->rollBack();
+                $errors[] = 'Loan not found.';
+            } else {
+                // Restore the copy only if the loan is still active
+                if ($loan['return_date'] === null) {
+                    $stmt = $pdo->prepare("
+                        UPDATE books
+                        SET copies = copies + 1
+                        WHERE book_id = ?
+                    ");
+                    $stmt->execute([$loan['book_id']]);
+                }
+
+                $stmt = $pdo->prepare("
+                    DELETE FROM loans
+                    WHERE loan_id = ?
+                ");
+                $stmt->execute([$loanId]);
+
+                $pdo->commit();
+
                 header('Location: loans.php?deleted=1');
                 exit;
             }
-
-            $errors[] = 'Loan not found.';
         } catch (PDOException $e) {
-            $errors[] = 'Unable to delete this loan.';
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
+            $errors[] = 'Unable to delete this loan. Please try again.';
         }
     }
 }
@@ -231,6 +283,7 @@ $loans = $stmt->fetchAll();
                         <thead class="bg-zinc-800/60 text-zinc-400">
 
                             <tr>
+                                <th class="px-6 py-4">ID</th>
                                 <th class="px-6 py-4">Member</th>
                                 <th class="px-6 py-4">Book</th>
                                 <th class="px-6 py-4">Borrow Date</th>
@@ -257,6 +310,10 @@ $loans = $stmt->fetchAll();
                                 <?php foreach ($loans as $loan): ?>
 
                                     <tr class="hover:bg-zinc-800/40">
+
+                                        <td class="px-6 py-4 font-medium">
+                                            <?= escape($loan['loan_id']) ?>
+                                        </td>
 
                                         <td class="px-6 py-4 font-medium">
                                             <?= escape($loan['first_name'] . ' ' . $loan['last_name']) ?>
